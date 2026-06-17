@@ -40,6 +40,15 @@ export function DataFlowDiagram({ project }: Props) {
     return "future";
   }
 
+  // Dataset names come from a live lookup and can be long `owner/Some_Long_Name`
+  // strings. SVG <text> doesn't wrap, so keep only the basename and cap length
+  // with an ellipsis so the edge label never overflows into the nodes. The gap
+  // between two nodes is only ~97 units wide, so keep this short.
+  function shortName(name: string, max = 16): string {
+    const base = name.split("/").pop() || name;
+    return base.length > max ? base.slice(0, max - 1).trimEnd() + "…" : base;
+  }
+
   // A short, meaningful summary of WHAT each handoff carries. For the real
   // agents (0,1) the numbers come from the actual artifact; the stubbed ones
   // show what that artifact would contain.
@@ -48,7 +57,7 @@ export function DataFlowDiagram({ project }: Props) {
     const d: any = src?.data || {};
     if (i === 0) return src ? `${(d.sources || []).length} papers · ${(d.gaps || []).length} gaps` : "";
     if (i === 1) return src ? `${(d.candidates || []).length} ideas` : "";
-    if (i === 2) return src && d.dataset ? `${d.dataset.name} · plan` : "variables · method";
+    if (i === 2) return src && d.dataset ? shortName(d.dataset.name) : "variables · method";
     if (i === 3) return src && d.verdict ? `${d.verdict}` : "stats · verdict";
     return src && d.references ? `${d.references.length} refs` : "sections · refs";
   }
@@ -169,7 +178,7 @@ export function DataFlowDiagram({ project }: Props) {
               <g key={"l" + e.i}>
                 <text
                   x={e.mid}
-                  y={cy - 20}
+                  y={cy - 40}
                   className="flow__edgelabel"
                   textAnchor="middle"
                 >
@@ -178,7 +187,7 @@ export function DataFlowDiagram({ project }: Props) {
                 {e.detail && (
                   <text
                     x={e.mid}
-                    y={cy - 7}
+                    y={cy - 24}
                     className="flow__edgedetail"
                     textAnchor="middle"
                   >

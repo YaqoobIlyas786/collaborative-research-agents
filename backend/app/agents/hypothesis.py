@@ -31,6 +31,22 @@ def _word_set(text: str) -> set:
     return {w for w in re.findall(r"[a-z]{4,}", (text or "").lower())}
 
 
+def _as_str_list(value) -> List[str]:
+    """Coerce a possibly-string field into a list of strings.
+
+    Guards against an upstream artifact storing gaps/open_questions as a single
+    string, which would otherwise be iterated character-by-character in the prompt.
+    """
+    if value is None:
+        return []
+    if isinstance(value, str):
+        s = value.strip()
+        return [s] if s else []
+    if isinstance(value, list):
+        return [str(v).strip() for v in value if str(v).strip()]
+    return [str(value).strip()]
+
+
 def novelty_check(statement: str, source_words: Dict[str, set]) -> Dict:
     """Real (heuristic) novelty score: 1 - overlap with existing literature.
 
@@ -106,8 +122,8 @@ def run_hypothesis(
         return out, step, "needs_input"
 
     sources = review.data["sources"]
-    gaps = review.data.get("gaps", [])
-    open_qs = review.data.get("open_questions", [])
+    gaps = _as_str_list(review.data.get("gaps"))
+    open_qs = _as_str_list(review.data.get("open_questions"))
     synthesis = review.data.get("synthesis", [])
     valid_ids = {s["id"] for s in sources}
 

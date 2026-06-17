@@ -109,7 +109,11 @@ def run_writing(
     topic = project.topic
     hypothesis = _selected(project)
     sources = review.data.get("sources", [])
-    gaps = review.data.get("gaps", [])
+    raw_gaps = review.data.get("gaps", [])
+    if isinstance(raw_gaps, str):
+        gaps = [raw_gaps.strip()] if raw_gaps.strip() else []
+    else:
+        gaps = [str(g).strip() for g in (raw_gaps or []) if str(g).strip()]
     ds = plan.data.get("dataset", {})
     method = plan.data.get("method", "")
     verdict = analysis.data.get("verdict", "inconclusive")

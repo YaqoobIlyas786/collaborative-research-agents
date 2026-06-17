@@ -26,6 +26,35 @@ function MeansBar({ baseline, proposed }: { baseline: number; proposed: number }
   );
 }
 
+// Assemble the manuscript into a Markdown document and trigger a browser
+// download. Works fully client-side from the artifact already in memory.
+function downloadManuscript(d: any) {
+  const order = ["abstract", "introduction", "methods", "results", "discussion", "conclusion"];
+  const title = d.title || "Research Paper";
+  const lines: string[] = [`# ${title}`, ""];
+  for (const sec of order) {
+    if (d.sections?.[sec]) {
+      lines.push(`## ${sec.charAt(0).toUpperCase() + sec.slice(1)}`, "", d.sections[sec], "");
+    }
+  }
+  if (Array.isArray(d.reference_links) && d.reference_links.length > 0) {
+    lines.push("## References", "");
+    d.reference_links.forEach((r: any, i: number) => {
+      lines.push(`${i + 1}. ${r.formatted}${r.url ? ` ${r.url}` : ""}`);
+    });
+    lines.push("");
+  }
+  const blob = new Blob([lines.join("\n")], { type: "text/markdown;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `${title.replace(/[^\w\d-]+/g, "_").slice(0, 60) || "paper"}.md`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
 export function DocumentView({ output }: Props) {
   if (!output) {
     return (
@@ -218,7 +247,16 @@ export function DocumentView({ output }: Props) {
       {/* Manuscript shape */}
       {d.sections && (
         <>
-          {d.title && <h2 className="paper-title">{d.title}</h2>}
+          <div className="paper-head">
+            {d.title && <h2 className="paper-title">{d.title}</h2>}
+            <button
+              type="button"
+              className="btn-download"
+              onClick={() => downloadManuscript(d)}
+            >
+              ⬇ Download paper
+            </button>
+          </div>
           {d.consistency && (
             <p className="mode">
               {d.consistency.results_match_analysis

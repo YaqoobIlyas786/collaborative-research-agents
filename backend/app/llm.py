@@ -16,13 +16,13 @@ from dataclasses import dataclass
 from typing import Optional
 
 # For local testing, you can run Ollama with `ollama serve` and `ollama pull llama3.1:8b`
-#OLLAMA_URL = os.environ.get("CSRA_OLLAMA_URL", "http://localhost:11434")
-#OLLAMA_MODEL = os.environ.get("CSRA_OLLAMA_MODEL", "llama3.1:8b")
-#LLM_DISABLED = os.environ.get("CSRA_LLM_DISABLE") == "1"
-
 OLLAMA_URL = os.environ.get("CSRA_OLLAMA_URL", "http://localhost:11434")
 OLLAMA_MODEL = os.environ.get("CSRA_OLLAMA_MODEL", "qwen3:8b")
 LLM_DISABLED = os.environ.get("CSRA_LLM_DISABLE") == "1"
+
+#OLLAMA_URL = os.environ.get("CSRA_OLLAMA_URL", "http://localhost:11434")
+#OLLAMA_MODEL = os.environ.get("CSRA_OLLAMA_MODEL", "qwen3:8b")
+#LLM_DISABLED = os.environ.get("CSRA_LLM_DISABLE") == "1"
 
 
 @dataclass

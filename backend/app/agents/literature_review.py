@@ -37,6 +37,23 @@ def _word_set(text: str) -> set:
     return {w for w in re.findall(r"[a-z]{4,}", (text or "").lower())}
 
 
+def _as_str_list(value) -> List[str]:
+    """Coerce an LLM field into a list of strings.
+
+    The schema asks for list-typed fields (gaps/open_questions/key_methods) but a
+    local model can return a single string. Iterating that string elsewhere would
+    split it character-by-character, so normalize the type at the source.
+    """
+    if value is None:
+        return []
+    if isinstance(value, str):
+        s = value.strip()
+        return [s] if s else []
+    if isinstance(value, list):
+        return [str(v).strip() for v in value if str(v).strip()]
+    return [str(value).strip()]
+
+
 def _build_user_prompt(topic: str, sources: List[Dict]) -> str:
     lines = [f"Topic: {topic}", "", "Papers:"]
     for s in sources:
@@ -179,9 +196,9 @@ def run_literature_review(
             try:
                 parsed = json.loads(result.text)
                 synthesis = parsed.get("synthesis", [])
-                gaps = parsed.get("gaps", [])
-                open_questions = parsed.get("open_questions", [])
-                key_methods = parsed.get("key_methods", [])
+                gaps = _as_str_list(parsed.get("gaps"))
+                open_questions = _as_str_list(parsed.get("open_questions"))
+                key_methods = _as_str_list(parsed.get("key_methods"))
                 used_llm = True
                 in_tok, out_tok, tps = (
                     result.input_tokens, result.output_tokens, result.tokens_per_sec)
