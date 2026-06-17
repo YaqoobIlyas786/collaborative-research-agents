@@ -26,10 +26,18 @@ from .models import (
 
 app = FastAPI(title="CSRA — M0 Spine", version="0.1.0")
 
-# Allow the Vite dev server to talk to us.
+# Allow the Vite dev server AND a Vercel/Render-hosted frontend to talk to this
+# locally-running backend. The browser sends the page's origin (e.g.
+# https://csra.vercel.app); we accept any *.vercel.app / *.onrender.com origin via
+# a regex so you don't have to hard-code the exact deployment URL.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_origins=[
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "http://localhost",
+    ],
+    allow_origin_regex=r"https://.*\.(vercel\.app|onrender\.com)",
     allow_methods=["*"],
     allow_headers=["*"],
 )
