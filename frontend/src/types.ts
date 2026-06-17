@@ -79,12 +79,12 @@ export const STAGES = [
 ] as const;
 
 export const STAGE_LABELS: Record<string, string> = {
-  lit_review: "1 · Literature Review",
-  hypothesis: "2 · Hypothesis",
-  experiment: "3 · Experiment",
-  analysis: "4 · Data Analysis",
-  writing: "5 · Paper Writing",
-  peer_review: "6 · Peer Review",
+  lit_review: "Literature Review",
+  hypothesis: "Hypothesis",
+  experiment: "Experiment",
+  analysis: "Data Analysis",
+  writing: "Paper Writing",
+  peer_review: "Peer Review",
   done: "Done",
 };
 

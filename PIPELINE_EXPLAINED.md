@@ -1,4 +1,4 @@
-# The CSRA Pipeline — Explained Simply
+# The CSRA Pipeline, Explained Simply
 
 A presentation-ready guide to how the Collaborative Scientific Research Agents
 (CSRA) system works, in plain language for a seminar audience.
@@ -8,7 +8,7 @@ A presentation-ready guide to how the Collaborative Scientific Research Agents
 ## The big picture (one sentence)
 
 **Six AI agents act like a research lab team, passing work down an assembly
-line — and a human approves each handoff — to turn a topic into a finished,
+line, while a human approves each handoff, to turn a topic into a finished,
 peer-reviewed draft paper.**
 
 A good analogy: it's like a **relay race**. Each runner (agent) does one leg,
@@ -49,8 +49,8 @@ After **every** agent, the pipeline **stops and waits**. The human can:
 - ❌ **Reject** → send it back to redo
 - 🔀 **Select** → e.g. choose which hypothesis to pursue
 
-> "The AI never runs unsupervised. A human is the gatekeeper at every step —
-> that's what makes it trustworthy."
+> "The AI never runs unsupervised. A human is the gatekeeper at every step.
+> That's what makes it trustworthy."
 
 ---
 
@@ -79,9 +79,9 @@ DONE → downloadable research paper + review
 
 ## What the audience gets at the end
 
-1. A **complete draft research paper** (abstract → conclusion + references) — downloadable.
+1. A **complete draft research paper** (abstract to conclusion + references), downloadable.
 2. A **peer-review report** (accept / minor / major + scores).
-3. A **glass-box trace** — for each agent you can see its prompt, its tool calls,
+3. A **glass-box trace**: for each agent you can see its prompt, its tool calls,
    and its reasoning. Nothing is hidden.
 
 ---
@@ -91,7 +91,7 @@ DONE → downloadable research paper + review
 - The papers (arXiv) and datasets (Hugging Face) are **100% real and live**.
 - The experiment's measurements are **simulated**, but the **statistics run on
   them are real and reproducible**. So the system demonstrates the full research
-  *workflow* faithfully — it just doesn't train an actual ML model in step 4
+  *workflow* faithfully; it just doesn't train an actual ML model in step 4
   (that's the natural next upgrade).
 
 ---
@@ -102,6 +102,6 @@ DONE → downloadable research paper + review
 > first agent reads real papers and finds the gaps. The second proposes testable
 > ideas. The third picks a real dataset and designs the experiment. The fourth
 > runs the analysis and gives an honest verdict. The fifth writes the full paper.
-> The sixth peer-reviews it. And crucially — a human approves every single
+> The sixth peer-reviews it. And crucially, a human approves every single
 > handoff, so the AI is assisted, never autonomous. The output is a finished,
 > citation-backed draft paper you can download."

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "./api";
 import type { ResearchProject } from "./types";
+import { STAGE_LABELS } from "./types";
 import { PipelineTimeline } from "./components/PipelineTimeline";
 import { DataFlowDiagram } from "./components/DataFlowDiagram";
 import { Inspector } from "./components/Inspector";
@@ -12,6 +13,9 @@ export function App() {
   );
   const [numPapers, setNumPapers] = useState(5);
   const [project, setProject] = useState<ResearchProject | null>(null);
+  // Which stage's artifact the Document panel is showing. `null` = follow the
+  // live stage; a stage id = the user is reviewing a past (or any completed) stage.
+  const [viewStage, setViewStage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [theme, setTheme] = useState<"dark" | "light">(
@@ -53,7 +57,10 @@ export function App() {
   }
 
   const create = () =>
-    run(async () => setProject(await api.createProject(topic, numPapers)));
+    run(async () => {
+      setViewStage(null);
+      setProject(await api.createProject(topic, numPapers));
+    });
   const advance = () =>
     run(async () => setProject(await api.advance(project!.id)));
   const approve = () =>
@@ -65,6 +72,7 @@ export function App() {
       setProject(await api.checkpoint(project!.id, "select", i))
     );
 
+  // The LIVE stage's artifact — what the checkpoint controls act on.
   const currentOutput =
     project && project.stage !== "done"
       ? [...project.versions].reverse().find((v) => v.stage === project.stage) ??
@@ -73,17 +81,41 @@ export function App() {
       ? project.versions[project.versions.length - 1] ?? null
       : null;
 
+  // The stage the Document panel is rendering. When the user has clicked a past
+  // stage we show that one; otherwise we follow the live stage.
+  const liveStage = currentOutput?.stage ?? null;
+  const viewedOutput =
+    project && viewStage
+      ? [...project.versions].reverse().find((v) => v.stage === viewStage) ??
+        currentOutput
+      : currentOutput;
+  const reviewingPast = !!viewStage && viewStage !== liveStage;
+
+  // Stages that already have an artifact to inspect (clickable in the timeline).
+  const stagesWithOutput = new Set(
+    (project?.versions || []).map((v) => v.stage)
+  );
+
+  function selectStage(stage: string) {
+    // Clicking the live stage returns to "follow live".
+    setViewStage(stage === liveStage ? null : stage);
+  }
+
   const isHypothesisCheckpoint =
     project?.stage === "hypothesis" && project?.status === "awaiting_approval";
 
   return (
     <div className="app">
       <header className="topbar">
-        <div>
-          <h1>CSRA</h1>
-          <span className="subtitle">
-            Collaborative Scientific Research Agent · all 6 agents live 🟢
-          </span>
+        <div className="brand">
+          <div className="brand__mark" aria-hidden="true">Cs</div>
+          <div>
+            <h1>CSRA</h1>
+            <span className="subtitle">
+              <span className="live-dot" aria-hidden="true" />
+              Collaborative Scientific Research Agents
+            </span>
+          </div>
         </div>
         <div className="topbar__right">
           {project && (
@@ -97,7 +129,7 @@ export function App() {
             onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
             title="Toggle light / dark theme"
           >
-            {theme === "dark" ? "☀ Light" : "☾ Dark"}
+            {theme === "dark" ? "Light" : "Dark"}
           </button>
         </div>
       </header>
@@ -131,7 +163,12 @@ export function App() {
         </div>
       ) : (
         <>
-          <PipelineTimeline project={project} />
+          <PipelineTimeline
+            project={project}
+            viewStage={viewStage}
+            stagesWithOutput={stagesWithOutput}
+            onSelectStage={selectStage}
+          />
 
           <DataFlowDiagram project={project} />
 
@@ -141,14 +178,14 @@ export function App() {
               project.status === "needs_input") &&
               project.stage !== "done" && (
                 <button onClick={advance} disabled={busy}>
-                  {project.status === "pending" ? "▶ Run stage" : "↻ Retry stage"} (
-                  {project.stage})
+                  {project.status === "pending" ? "Run stage" : "Retry stage"} (
+                  {STAGE_LABELS[project.stage] || project.stage})
                 </button>
               )}
             {(project.status === "failed" || project.status === "needs_input") && (
               <span className="warn-text">
-                {project.status === "failed" ? "stage failed" : "needs your input"} —
-                see Document panel
+                {project.status === "failed" ? "Stage failed" : "Needs your input"}.
+                See the Document panel.
               </span>
             )}
             {project.status === "running" && (
@@ -157,9 +194,9 @@ export function App() {
             {project.status === "awaiting_approval" && !isHypothesisCheckpoint && (
               <>
                 <span className="muted">Checkpoint:</span>
-                <button onClick={approve} disabled={busy}>✓ Approve</button>
+                <button onClick={approve} disabled={busy}>Approve</button>
                 <button onClick={reject} disabled={busy} className="ghost">
-                  ✗ Reject (re-run)
+                  Reject &amp; re-run
                 </button>
               </>
             )}
@@ -176,13 +213,27 @@ export function App() {
               </>
             )}
             {project.stage === "done" && (
-              <span className="done">Pipeline complete ✓</span>
+              <span className="done">Pipeline complete</span>
             )}
             {error && <span className="error">{error}</span>}
           </div>
 
           <div className="grid">
-            <DocumentView output={currentOutput} />
+            <div className="docwrap">
+              {reviewingPast && (
+                <div className="reviewbar">
+                  <span>
+                    Reviewing past stage:{" "}
+                    <b>{STAGE_LABELS[viewStage!] || viewStage}</b>. The pipeline
+                    is still live at <b>{STAGE_LABELS[liveStage!] || liveStage}</b>.
+                  </span>
+                  <button className="ghost" onClick={() => setViewStage(null)}>
+                    Return to live
+                  </button>
+                </div>
+              )}
+              <DocumentView output={viewedOutput} />
+            </div>
             <Inspector steps={project.steps} />
           </div>
         </>
@@ -190,9 +241,9 @@ export function App() {
 
       <footer className="foot">
         <span className="muted">
-          All six agents are live — real arXiv search, local LLM, dataset search,
-          real statistics, manuscript writing, and verified peer review. Every
-          trace in the Inspector is real.
+          Six agents (literature review, hypothesis, experiment design, analysis,
+          writing, and peer review) collaborate through a shared blackboard, with
+          a human checkpoint at every stage.
         </span>
       </footer>
     </div>

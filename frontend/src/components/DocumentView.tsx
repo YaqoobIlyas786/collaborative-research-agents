@@ -143,10 +143,10 @@ export function DocumentView({ output }: Props) {
                   {d.dataset.name}
                 </a>{" "}
                 <span className="muted">
-                  — {d.dataset.task}
-                  {d.dataset.samples ? ` · ${d.dataset.samples} samples` : ""}
+                  {d.dataset.task}
+                  {d.dataset.samples ? `, ${d.dataset.samples} samples` : ""}
                   {d.dataset.downloads
-                    ? ` · ${Number(d.dataset.downloads).toLocaleString()} downloads`
+                    ? `, ${Number(d.dataset.downloads).toLocaleString()} downloads`
                     : ""}
                 </span>
               </p>
@@ -179,7 +179,7 @@ export function DocumentView({ output }: Props) {
             <section>
               <h3>
                 Success criteria{" "}
-                {d.frozen && <span className="frozen">🔒 pre-registered</span>}
+                {d.frozen && <span className="frozen">pre-registered</span>}
               </h3>
               <ul>
                 {d.success_criteria.map((s: string, i: number) => <li key={i}>{s}</li>)}
@@ -190,7 +190,7 @@ export function DocumentView({ output }: Props) {
             <section>
               <h3>
                 Analysis plan{" "}
-                {d.frozen && <span className="frozen">🔒 frozen</span>}
+                {d.frozen && <span className="frozen">frozen</span>}
               </h3>
               <ul>
                 {d.analysis_plan.map((s: string, i: number) => <li key={i}>{s}</li>)}
@@ -229,7 +229,7 @@ export function DocumentView({ output }: Props) {
               <tbody>
                 <tr><td>mean difference</td><td>{d.test.mean_diff}</td></tr>
                 <tr><td>t ({"df=" + d.test.df})</td><td>{d.test.t}</td></tr>
-                <tr><td>p-value</td><td>{d.test.p}{d.test.p < 0.05 ? " ✓ significant" : ""}</td></tr>
+                <tr><td>p-value</td><td>{d.test.p}{d.test.p < 0.05 ? " · significant" : ""}</td></tr>
                 <tr><td>effect size (d)</td><td>{d.test.effect_size_d}</td></tr>
                 <tr><td>95% CI</td><td>[{d.test.ci95?.join(", ")}]</td></tr>
               </tbody>
@@ -239,14 +239,14 @@ export function DocumentView({ output }: Props) {
           <p className="mode">
             {d.data_source}
             {d.reproducibility === "pass" &&
-              ` · 🔁 reproducible (seed ${d.reproducible_seed})`}
+              ` · reproducible (seed ${d.reproducible_seed})`}
           </p>
         </>
       )}
 
       {/* Manuscript shape */}
       {d.sections && (
-        <>
+        <div className="manuscript">
           <div className="paper-head">
             {d.title && <h2 className="paper-title">{d.title}</h2>}
             <button
@@ -254,14 +254,29 @@ export function DocumentView({ output }: Props) {
               className="btn-download"
               onClick={() => downloadManuscript(d)}
             >
-              ⬇ Download paper
+              <svg
+                className="btn-download__icon"
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M12 3v12m0 0 4-4m-4 4-4-4" />
+                <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
+              </svg>
+              Download paper
             </button>
           </div>
           {d.consistency && (
             <p className="mode">
               {d.consistency.results_match_analysis
-                ? "✓ results consistent with analysis"
-                : "⚠ results inconsistent"}
+                ? "Results consistent with analysis"
+                : "Results inconsistent with analysis"}
               {d.consistency.repaired ? " (auto-repaired)" : ""}
             </p>
           )}
@@ -269,7 +284,7 @@ export function DocumentView({ output }: Props) {
             (sec) =>
               d.sections[sec] ? (
                 <section key={sec}>
-                  <h3 style={{ textTransform: "capitalize" }}>{sec}</h3>
+                  <h3>{sec}</h3>
                   <p>{d.sections[sec]}</p>
                 </section>
               ) : null
@@ -292,7 +307,7 @@ export function DocumentView({ output }: Props) {
               </ul>
             </section>
           )}
-        </>
+        </div>
       )}
 
       {/* Peer review shape */}

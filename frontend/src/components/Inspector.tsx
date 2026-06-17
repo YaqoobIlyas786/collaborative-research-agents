@@ -28,7 +28,7 @@ export function Inspector({ steps }: Props) {
         <h2>Inspector</h2>
         <p className="muted">
           No agent steps yet. Click <b>Run stage</b> to execute the current
-          agent — its full trace will appear here.
+          agent. Its full trace will appear here.
         </p>
       </div>
     );
@@ -42,7 +42,7 @@ export function Inspector({ steps }: Props) {
   return (
     <div className="inspector">
       <div className="inspector__head">
-        <h2>Inspector — glass-box trace</h2>
+        <h2>Inspector: glass-box trace</h2>
         <div className="scrubber">
           <span className="muted">step</span>
           <input
