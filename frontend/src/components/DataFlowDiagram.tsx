@@ -48,9 +48,9 @@ export function DataFlowDiagram({ project }: Props) {
     const d: any = src?.data || {};
     if (i === 0) return src ? `${(d.sources || []).length} papers · ${(d.gaps || []).length} gaps` : "";
     if (i === 1) return src ? `${(d.candidates || []).length} ideas` : "";
-    if (i === 2) return "variables · method";
-    if (i === 3) return "stats · verdict";
-    return "sections · refs";
+    if (i === 2) return src && d.dataset ? `${d.dataset.name} · plan` : "variables · method";
+    if (i === 3) return src && d.verdict ? `${d.verdict}` : "stats · verdict";
+    return src && d.references ? `${d.references.length} refs` : "sections · refs";
   }
 
   // Geometry for the 5 edges (between consecutive nodes).

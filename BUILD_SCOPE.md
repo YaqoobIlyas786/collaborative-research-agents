@@ -1,104 +1,118 @@
-# CSRA — What We Will Build (Seminar MVP Scope)
+# CSRA — Build Scope & Status
 
-**Companion to:** `ARCHITECTURE.md` (full design v1.1)
-**This file:** the *concrete, agreed cut* we actually build for the seminar — nothing more.
-**Domain:** Computer Science / Machine Learning · **Models:** local & free (Ollama) · **Stack:** FastAPI + React
+**Companion to:** `ARCHITECTURE.md` (full design v1.1) · `EXPLAINER.md` (plain-English overview)
+**This file:** what we built for the seminar + current status.
+**Domain:** Computer Science / Machine Learning · **Models:** local & free (Ollama, qwen3:8b) · **Stack:** FastAPI + React
 
-> One-line summary: **A working, glass-box research workspace where Agents 1 (Literature Review) and 2 (Hypothesis) run for real on a local free model, Agents 3–6 are stubbed, and the audience can watch exactly how the agents prompt, call tools, use memory, and hand off data.**
-
----
-
-## 1. What is REAL vs. STUBBED
-
-| Agent | MVP status | What it does in the MVP |
-|-------|-----------|--------------------------|
-| **1 — Literature Review** | ✅ **REAL** | Searches arXiv/Semantic Scholar, reads abstracts, writes a grounded synthesis (gaps, key methods, open questions) with citations |
-| **2 — Hypothesis** | ✅ **REAL** | Reads the review, proposes ranked, grounded, testable hypotheses; human selects one |
-| **3 — Experiment** | ⬜ **STUB** | Returns a pre-baked `ExperimentPlan` (fixed CS/ML example) |
-| **4 — Data Analysis** | ⬜ **STUB** | Returns a pre-baked `AnalysisReport` (fixed numbers + figure) |
-| **5 — Paper Writing** | ⬜ **STUB** | Returns a pre-baked `Manuscript` |
-| **6 — Peer Review** | ⬜ **STUB** | Returns a pre-baked `PeerReview` |
-
-**Stubs are real artifacts, not empty boxes:** each stub returns a valid, schema-correct object and emits the same `AgentStep` trace as a live agent — so the full pipeline *shape*, the timeline, the handoffs, and the Inspector all work end-to-end. Promoting a stub to live later changes **only** that agent's implementation.
+> One-line summary: **A complete, glass-box research workspace where all six agents run for real on a free local model — idea → literature → hypothesis → experiment → analysis → paper → peer review — and the audience can watch exactly how each agent prompts, calls tools, uses memory, and hands off data.**
 
 ---
 
-## 2. The two real agents — exact I/O
+## 1. Status — all six agents are REAL ✅
 
-### Agent 1 — Literature Review (REAL)
-- **Input:** a research topic string (+ optional seed papers).
-- **Tools:** `search_papers(query)` → arXiv + Semantic Scholar; `fetch_abstract(id)`.
-- **Steps (each a visible `AgentStep`):** plan search → call search tool(s) → read results → write grounded synthesis.
-- **Output:** `LiteratureReview` { sources[], synthesis (grounded claims), gaps[], open_questions[], key_methods[], confidence }.
-- **Guard:** grounding enforcement — every synthesized claim must cite a real source id or it's dropped/retried.
-- **Checkpoint:** human approves the review before Agent 2 runs.
+| Agent | Status | What it does | Real tool |
+|-------|--------|--------------|-----------|
+| **1 — Literature Review** | ✅ Real | Searches arXiv, writes a grounded review (synthesis, gaps, open questions) with real citations | `search_arxiv` (live) |
+| **2 — Hypothesis** | ✅ Real | Reads the review, proposes ranked, grounded, testable hypotheses; human selects one | `novelty_check` |
+| **3 — Experiment** | ✅ Real | Reads the hypothesis, finds a real dataset, designs a pre-registered experiment | `recommend_dataset` (live Hugging Face) |
+| **4 — Data Analysis** | ✅ Real | Runs the frozen statistical test, reports an honest verdict | `run_analysis` (real stats) |
+| **5 — Paper Writing** | ✅ Real | Assembles a manuscript from all artifacts with consistency-checked results | `format_citations` |
+| **6 — Peer Review** | ✅ Real | Adversarially reviews the paper; scores + recommendation | `verify_manuscript` |
 
-### Agent 2 — Hypothesis (REAL)
-- **Input:** the approved `LiteratureReview`.
-- **Tools:** `novelty_check(claim)` (vector-store lookup against the corpus).
-- **Output:** `HypothesisSet` { candidates[] ranked, each with rationale (grounded), novelty, testability }.
-- **Checkpoint:** human **selects** one hypothesis (hard gate). Selecting hands off to the stubbed Agent 3.
+No stubs remain. Every agent emits a full `AgentStep` trace (prompt, tools, memory, tokens) and uses the LLM when available, with a graceful fallback otherwise.
 
 ---
 
-## 3. Backend (FastAPI) — components we build
+## 2. Each agent — I/O + rigor mechanism
 
-1. **Research Project store** — the blackboard: append-only versioned artifacts + checkpoints + `AgentStep` log. (SQLite is fine for the MVP; Postgres/pgvector is the expansion target.)
-2. **Orchestrator** — explicit state machine: `LIT_REVIEW → HYPOTHESIS → (stubbed rest)`, with checkpoints and the failure states (`RETRYING / FAILED / NEEDS_INPUT / REJECTED`).
-3. **Agent runtime** — wraps the local model (Ollama, OpenAI-compatible API) with: prompt assembly, tool-calling loop, JSON-schema output + Pydantic validate-and-retry. One thin `LLMProvider` interface so Groq/Gemini free tiers are a config swap.
-4. **Tools** — `search_papers`, `fetch_abstract`, `novelty_check`. (Each logs raw args + raw results into the trace.)
-5. **Grounding store** — embed source texts; used for `novelty_check` and grounding enforcement. (A simple in-memory / SQLite-vector store is enough for the MVP.)
-6. **Trace emitter** — every agent turn writes a full `AgentStep` (prompt, injected context, tools, memory events, tokens, tokens/sec). **This is the product's star feature — build it first-class from M0.**
-7. **API + WebSocket** — `POST /projects`, `/advance`, `/checkpoint`, `GET /steps`, `WS /stream` (live steps).
+### Agent 1 — Literature Review
+- **In:** topic + configurable paper count (1–25). **Tool:** `search_arxiv`. **Out:** `LiteratureReview` (sources w/ links, grounded synthesis, gaps, open questions).
+- **Rigor:** grounding enforcement — claims citing a non-retrieved paper are dropped. **Checkpoint:** approve.
+
+### Agent 2 — Hypothesis
+- **In:** the review. **Tool:** `novelty_check` (1 − term overlap with the corpus). **Out:** `HypothesisSet` ranked by testability × novelty, grounded.
+- **Checkpoint:** human **selects** one (hard gate).
+
+### Agent 3 — Experiment Design
+- **In:** selected hypothesis. **Tool:** `recommend_dataset` (live Hugging Face search; curated catalog fallback). **Out:** `ExperimentPlan` (dataset, variables, method, procedure, sample size).
+- **Rigor:** success criteria + analysis plan **frozen** before any data (pre-registration). **Checkpoint:** approve.
+
+### Agent 4 — Data Analysis
+- **In:** the frozen plan. **Tool:** `run_analysis` (pure-stdlib stats engine — paired t-test w/ real p-value, Cohen's d, 95% CI). **Out:** `AnalysisReport` (descriptive stats, test, verdict supports/rejects/inconclusive).
+- **Rigor:** bound to the pre-registered rule; **reproducible** (fixed seed → identical numbers). *Per-seed metrics are simulated and labelled as such; the statistics are real.*
+
+### Agent 5 — Paper Writing
+- **In:** all artifacts. **Tool:** `format_citations`. **Out:** `Manuscript` (abstract, intro, methods, results, discussion, conclusion + references).
+- **Rigor:** **results-consistency guard** — the Results section must match the analysis verdict or it's auto-repaired (writer may not invent results). References always real (from the tool).
+
+### Agent 6 — Peer Review
+- **In:** manuscript + all artifacts. **Tool:** `verify_manuscript` (citation verification, reproducibility, ethics checklist). **Out:** `PeerReview` (scores, weaknesses, strengths, ethics, recommendation accept/minor/major/reject + loop-back suggestion).
+- **Rigor:** adversarial; recommendation grounded in the real checks. **Checkpoint:** approve → pipeline done.
 
 ---
 
-## 4. Frontend (React) — only THREE screens for the MVP
+## 3. Backend (FastAPI) — what we built
 
-Keep it lean. The Inspector is the one that must be excellent.
-
-1. **Pipeline view** — the 6-stage timeline (2 live, 4 stubbed but visible), current state, checkpoint buttons (Approve / Reject / Select).
-2. **Inspector (THE star)** — for any `AgentStep`: tabs **Prompt · Plan · Tools · Memory · Output · Tokens**, plus a **timeline scrubber** and **replay mode** for presenting at your own pace.
-3. **Document + citations view** — renders the Literature Review / Hypothesis output with inline citation chips that open the source.
-
-> Deferred to expansion: experiment/analysis plots view, peer-review panel, version-diff viewer, export-to-PDF/LaTeX. (Stubs make their *outputs* visible in the document view, so the pipeline still reads end-to-end.)
+1. **Research Project store** — the blackboard: append-only versioned artifacts + checkpoints + `AgentStep` log. **SQLite**.
+2. **Orchestrator** — explicit state machine over all six stages with checkpoints + **failure states** (`FAILED / NEEDS_INPUT / REJECTED`).
+3. **LLM runtime** (`llm.py`) — wraps **Ollama** (qwen3:8b, `think:false`) with JSON-mode + graceful fallback. Thin provider layer (Groq/Gemini are a config swap).
+4. **Tools** — `search_arxiv` (live), `novelty_check`, `recommend_dataset` (live HF), `run_analysis` (stdlib stats), `format_citations`, `verify_manuscript`. Each logs raw args + results into the trace.
+5. **Rigor checks** — grounding enforcement, frozen pre-registration, reproducible analysis, results-consistency, citation verification.
+6. **Trace emitter** — every agent turn writes a full `AgentStep`. The product's star feature.
+7. **API + WebSocket** — `POST /projects`, `/advance`, `/checkpoint`, `GET /steps`, `WS /stream`.
 
 ---
 
-## 5. The glass-box demo (what the audience sees)
+## 4. Frontend (React) — what we built
 
-This is what supports the survey's research questions live:
-- **RQ1 (definition):** open the Inspector on Agent 1 → watch it **plan → call `search_papers` → observe results → write output → update memory**. The loop *is* the definition of an LLM-agent.
-- **RQ2 (collaboration):** show the **handoff** from Agent 1 → Agent 2 — the data-flow map of which review fields fed the hypothesis prompt.
+1. **Pipeline timeline** — 6 stage cards (all LIVE), state, checkpoint buttons (Approve / Reject / Select / Retry).
+2. **Live data-flow diagram** — animated SVG of agent-to-agent handoffs through the blackboard, with moving packets and live per-edge summaries (papers, ideas, dataset, verdict, refs).
+3. **Inspector** (the star) — per-`AgentStep` tabs **Prompt · Plan · Tools · Memory · Output · Tokens** + step scrubber.
+4. **Document view** — renders every artifact type: review (clickable arXiv links), hypotheses, experiment plan (🔒 pre-registered), analysis (verdict badge + bar chart + stats), manuscript (sections + references), peer review (scores + recommendation).
+5. **Extras** — configurable paper count, dark/light theme toggle (persisted).
+
+---
+
+## 5. The glass-box demo (supports the survey RQs)
+
+- **RQ1 (definition):** Inspector on any agent → **plan → call tool → observe → write output → update memory**. The loop *is* the definition of an LLM-agent.
+- **RQ2 (collaboration):** the **Live data flow** diagram + handoffs through the shared blackboard, all six agents.
 - **RQ3/RQ4 (products/design):** the running system is the case study; the paper compares it to GPT-Researcher / AutoGen / CrewAI.
 
 ---
 
-## 6. Tech & setup (all free, runs on a laptop)
+## 6. Tech & setup (all free)
 
-- **Models:** Ollama + `llama3.1:8b` or `qwen2.5:7b/14b` (tool-calling capable). Free hosted fallback: Groq / Gemini free tier.
-- **Backend:** Python, FastAPI, Pydantic, an Ollama client, SQLite.
-- **Frontend:** React + TypeScript + Vite, WebSocket client.
-- **Run:** `ollama serve` + `uvicorn` + `vite dev` — no cloud, no paid keys.
-
----
-
-## 7. Build order
-
-| Milestone | Deliverable |
-|-----------|-------------|
-| **M0 — Spine** | Project store + state machine + FastAPI/React shell + **one mocked agent emitting real `AgentStep` traces** through a checkpoint. *(Includes the week-1 spike: verify the local model returns schema-valid JSON + tool calls.)* |
-| **M1 — Agent 1 live** | Real Literature Review with `search_papers`, grounding enforcement, checkpoint. |
-| **M2 — Glass-box + Agent 2** | Inspector (all tabs), replay/scrubber, data-flow map; real Hypothesis agent + selection gate. |
-| **(stubs)** | Pre-baked artifacts for Agents 3–6 so the full pipeline shape + handoffs display end-to-end. |
-
-**M0 → M2 = the seminar demo.** Everything else (real Agents 3–6, sandbox analysis runner, export, version diffs, Postgres/pgvector) is the post-seminar expansion — and slots in without touching the spine.
+- **Models:** Ollama + **qwen3:8b** on a separate GPU laptop; graceful fallback if offline. Free hosted options: Groq / Gemini.
+- **Backend:** Python 3.9, FastAPI, Pydantic v2, stdlib HTTP (Ollama / arXiv / Hugging Face), SQLite. **No heavy deps** (stats engine is pure stdlib).
+- **Frontend:** React + TypeScript + Vite, WebSocket.
+- **Run:** `uvicorn` + `vite dev` + Ollama on the GPU box — no cloud, no paid keys.
 
 ---
 
-## 8. Explicitly NOT building for the seminar
+## 7. Build order & progress
 
-- Real Agents 3, 4, 5, 6 (stubbed).
-- Any execution of model-generated code / real experiments (Agent 4 analysis runner is expansion-only; even then it's whitelisted recipes, never arbitrary code).
-- Export to LaTeX/DOCX/PDF, version-diff UI, multi-user/auth, cloud deployment.
-- Paid APIs of any kind.
+| Milestone | Deliverable | Status |
+|-----------|-------------|--------|
+| M0 — Spine | Project store + state machine + UI shell + mocked agent w/ real traces | ✅ |
+| M1 — Agent 1 | Live arXiv literature review + grounding | ✅ |
+| M2 — Agent 2 + glass-box | Inspector + scrubber; hypotheses + selection | ✅ |
+| M3 — Agent 3 | Experiment design + live HF dataset search + pre-registration | ✅ |
+| M4 — Agent 4 | Real statistical analysis + reproducible verdict | ✅ |
+| M5 — Agent 5 | Manuscript writing + consistency guard | ✅ |
+| M6 — Agent 6 | Adversarial peer review + verification | ✅ |
+| polish | Data-flow diagram, theme toggle, paper-count input | ✅ |
+
+**The full pipeline is complete and demonstrates every research question end-to-end.**
+
+---
+
+## 8. Explicitly NOT built (honest scope / future work)
+
+- **Real model training / code execution** — Agent 4 uses *simulated per-seed metrics with real statistics*, not a real training run (safe, no arbitrary code).
+- **Vector-DB grounding / embeddings** — grounding & novelty are heuristic (term overlap), not embedding-based.
+- **Peer-review loop-back routing** — Agent 6 *recommends* looping back, but doesn't auto-route to an earlier stage yet.
+- **Export to LaTeX/DOCX/PDF, version-diff UI, multi-user/auth, cloud deployment.**
+- **Paid APIs of any kind.**
+
+These are exactly the kind of honest "Challenges / Future Work" points the survey is about.

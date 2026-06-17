@@ -153,3 +153,16 @@ async def stream(ws: WebSocket, project_id: str):
 @app.get("/health")
 async def health():
     return {"ok": True}
+
+
+@app.get("/llm/health")
+async def llm_health():
+    """Report whether the configured Ollama server is reachable (and which model)."""
+    from . import llm
+    reachable = await asyncio.to_thread(llm.available)
+    return {
+        "available": reachable,
+        "url": llm.OLLAMA_URL,
+        "model": llm.OLLAMA_MODEL,
+        "mode": f"Ollama ({llm.OLLAMA_MODEL})" if reachable else "fallback (no LLM)",
+    }

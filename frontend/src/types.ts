@@ -89,4 +89,11 @@ export const STAGE_LABELS: Record<string, string> = {
 };
 
 // Which agents are real vs stubbed in the MVP (see BUILD_SCOPE.md).
-export const REAL_STAGES = new Set(["lit_review", "hypothesis"]);
+export const REAL_STAGES = new Set([
+  "lit_review",
+  "hypothesis",
+  "experiment",
+  "analysis",
+  "writing",
+  "peer_review",
+]);

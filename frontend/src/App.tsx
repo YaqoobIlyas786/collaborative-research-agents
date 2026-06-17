@@ -82,7 +82,7 @@ export function App() {
         <div>
           <h1>CSRA</h1>
           <span className="subtitle">
-            Collaborative Scientific Research Agent · Agents 1–2 live · 3–6 stubbed
+            Collaborative Scientific Research Agent · all 6 agents live 🟢
           </span>
         </div>
         <div className="topbar__right">
@@ -190,8 +190,9 @@ export function App() {
 
       <footer className="foot">
         <span className="muted">
-          Agents 1–2 are live (real arXiv search + local LLM); Agents 3–6 are
-          stubbed. Every trace in the Inspector is real.
+          All six agents are live — real arXiv search, local LLM, dataset search,
+          real statistics, manuscript writing, and verified peer review. Every
+          trace in the Inspector is real.
         </span>
       </footer>
     </div>

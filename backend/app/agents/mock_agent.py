@@ -237,7 +237,27 @@ def run_agent_for_stage(
         from .hypothesis import run_hypothesis
         return run_hypothesis(project, version)
 
-    # Agents 3-6 remain mocked for the seminar MVP.
+    # Agent 3 is REAL (M3): dataset recommendation + pre-registered experiment plan.
+    if stage == "experiment":
+        from .experiment import run_experiment
+        return run_experiment(project, version)
+
+    # Agent 4 is REAL (M4): pre-registered statistical analysis + verdict.
+    if stage == "analysis":
+        from .analysis import run_analysis
+        return run_analysis(project, version)
+
+    # Agent 5 is REAL (M5): assembles the manuscript with a consistency guard.
+    if stage == "writing":
+        from .writing import run_writing
+        return run_writing(project, version)
+
+    # Agent 6 is REAL (M6): adversarial peer review + verification.
+    if stage == "peer_review":
+        from .peer_review import run_peer_review
+        return run_peer_review(project, version)
+
+    # (No stubs remain — all six agents are real.)
     runner = AGENT_RUNNERS[stage]
     time.sleep(0.4)  # so the 'running' state is briefly visible
     output, step = runner(project, version)

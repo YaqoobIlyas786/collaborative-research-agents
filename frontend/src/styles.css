@@ -125,7 +125,7 @@ button.ghost { background: transparent; color: var(--ink); border: 1px solid var
   display: flex; justify-content: space-between; align-items: center;
 }
 .confidence { color: var(--good); font-size: 12px; }
-.reasoning { color: var(--muted); font-style: italic; }
+.reasoning { color: var(--ink); font-style: italic; }
 .doc section { margin-top: 12px; }
 .cite {
   background: var(--accent); color: var(--on-accent); border-radius: 4px;
@@ -159,6 +159,44 @@ button.ghost { background: transparent; color: var(--ink); border: 1px solid var
   color: var(--warn); border-radius: 8px; padding: 8px 10px; font-size: 13px;
 }
 .warn-text { color: var(--warn); font-size: 13px; }
+.frozen {
+  font-size: 11px; color: var(--accent); font-weight: 600;
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
+  border-radius: 4px; padding: 1px 6px; margin-left: 6px;
+}
+
+/* Analysis verdict badge */
+.verdict {
+  font-size: 12px; font-weight: 700; border-radius: 5px;
+  padding: 2px 8px; margin-left: 6px;
+}
+.verdict--supports { background: rgba(52,211,153,.18); color: var(--good); }
+.verdict--rejects { background: rgba(255,107,107,.18); color: #ff6b6b; }
+.verdict--inconclusive { background: rgba(251,191,36,.18); color: var(--warn); }
+
+/* Means bar chart */
+.bars { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
+.bar__row { display: flex; align-items: center; gap: 8px; }
+.bar__label { width: 72px; font-size: 12px; color: var(--muted); }
+.bar__track {
+  flex: 1; height: 16px; background: var(--code-bg);
+  border: 1px solid var(--line); border-radius: 5px; overflow: hidden;
+}
+.bar__fill { height: 100%; }
+.bar__fill--base { background: var(--muted); }
+.bar__fill--prop { background: var(--accent); }
+.bar__val { width: 52px; text-align: right; font-size: 12px; }
+
+.paper-title {
+  font-size: 18px; margin: 4px 0 8px; line-height: 1.3;
+  border-bottom: 1px solid var(--line); padding-bottom: 8px;
+}
+
+/* Peer review recommendation badge */
+.rec { font-size: 12px; font-weight: 700; border-radius: 5px; padding: 2px 8px; margin-left: 6px; }
+.rec--accept, .rec--minor { background: rgba(52,211,153,.18); color: var(--good); }
+.rec--major { background: rgba(251,191,36,.18); color: var(--warn); }
+.rec--reject { background: rgba(255,107,107,.18); color: #ff6b6b; }
 .sources a { color: var(--accent); text-decoration: none; }
 .sources a:hover { text-decoration: underline; }
 
